@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>SSK SUIT UP</title>
+  <link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0b0f19">
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <style>
   :root {
@@ -5370,6 +5372,13 @@ async function handleVariantAngleFilesPick(e) {
     setCloudSyncStatus("☁️ Not configured", false);
   }
 })();;
+</script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
 </script>
 </body>
 </html>
