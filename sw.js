@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ssk-suit-up-v14';
+const CACHE_NAME = 'ssk-suit-up-v15';
 const ASSETS = [
   '/ssk-suit-up/',
   '/ssk-suit-up/index.html',
