@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>SSK SUIT UP</title>
   <!-- manifest optional on GitHub Pages -->
-  <link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b0f19">
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <style>
@@ -1074,6 +1071,30 @@
       z-index: 320 !important;
     }
   }
+
+  /* v2.6.8 Full-screen mobile fit & safe modal close */
+  @media (max-width: 720px) {
+    .app-shell, .view-section, .panel-card, .modal-card { max-width: 100% !important; width: 100% !important; }
+    .modal-card { margin: 8px auto !important; border-radius: 14px !important; }
+    .form-grid { grid-template-columns: 1fr !important; }
+    .page-block[data-cat] { min-width: 100% !important; }
+  }
+
+
+  .security-shield-note {
+    background: #ecfdf5; border: 1px solid #10b981; color: #065f46;
+    border-radius: 10px; padding: 8px 10px; font-size: 0.72rem; font-weight: 700; line-height: 1.45;
+    margin-top: 8px;
+  }
+  .gpay-qr-box {
+    border: 1.5px dashed #0f172a; border-radius: 12px; padding: 10px;
+    background: #f8fafc; text-align: center; margin-top: 8px;
+  }
+  .gpay-qr-box img {
+    max-width: 190px; max-height: 190px; border-radius: 10px;
+    border: 1px solid #cbd5e1; display: inline-block; object-fit: contain;
+  }
+
 </style>
 <script>
 (function installSskErrorGuards() {
@@ -1203,6 +1224,7 @@
   <input type="file" class="ssk-mobile-file-input" id="searchThemePhotoInput" accept="image/*" onchange="handleSearchThemePhotoUpload(event)" />
   <input type="file" class="ssk-mobile-file-input" id="directShopPhotoUpdateInput" accept="image/*" onchange="handleDirectShopPhotoUpdate(event)" />
 
+  <input type="file" class="ssk-mobile-file-input" id="gpayQrPhotoInput" accept="image/*" onchange="handleGpayQrPhotoUpload(event)" />
   <input type="file" class="ssk-mobile-file-input" id="sectionBannerPhotoGalleryInput" accept="image/*" multiple onchange="handleSectionBannerGalleryUpload(event)" />
 
   <section class="view-section active" id="view-home">
@@ -1300,14 +1322,21 @@
       </div>
     </div>
     <div class="panel-card">
-      <h3 style="margin:0 0 8px;font-size:0.95rem;">📱 GPay / Phone &amp; QR</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:0.95rem;">📱 GPay / UPI &amp; Barcode QR</h3>
+        <button type="button" class="mini-act-btn plus-accent owner-only-view-btns" onclick="document.getElementById('gpayQrPhotoInput')?.click()">📷 Upload GPay QR</button>
+      </div>
       <div style="font-size:0.84rem;line-height:1.6;" id="walletGpayInfo"></div>
-      <div id="walletQrPreview" style="margin-top:10px;"></div>
+      <div id="walletQrPreview" class="gpay-qr-box"></div>
+      <div id="walletGpayPayBtnWrap" style="margin-top:10px;"></div>
     </div>
-    <div class="panel-card">
-      <h3 style="margin:0 0 8px;font-size:0.95rem;">🏦 Bank Account</h3>
+    <div class="panel-card" id="walletBankCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:0.95rem;">🏦 Bank Account</h3>
+        <button type="button" class="mini-act-btn owner-only-view-btns" id="toggleBankHideBtn" onclick="toggleHideBankDetails()">🙈 Hide Bank from Customers</button>
+      </div>
       <div style="font-size:0.84rem;line-height:1.65;" id="walletBankInfo"></div>
-      <button type="button" class="btn btn-outline" style="margin-top:10px;" onclick="copyBankDetails()">📋 Copy Details</button>
+      <button type="button" class="btn btn-outline" style="margin-top:10px;" id="copyBankBtn" onclick="copyBankDetails()">📋 Copy Details</button>
     </div>
   </section>
 
@@ -1990,7 +2019,17 @@
           <div class="field"><label>Bank Name</label><input id="cfgBankName" type="text" /></div>
           <div class="field"><label>Account No</label><input id="cfgAcctNumber" type="text" /></div>
           <div class="field"><label>IFSC</label><input id="cfgIfsc" type="text" /></div>
-          <div class="field" style="grid-column:1/-1;"><label>Bill Footer / Exchange Note</label><input id="cfgBillNote" type="text" /></div>
+                    <div class="field" style="grid-column:1/-1;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
+            <label>🛡️ Payment Security &amp; GPay QR Barcode Controls</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:800;cursor:pointer;">
+                <input type="checkbox" id="cfgHideBankDetails" /> Hide Bank Account Details (Show GPay / QR Only)
+              </label>
+              <button type="button" class="mini-act-btn plus-accent" onclick="document.getElementById('gpayQrPhotoInput')?.click()">📷 Upload GPay Barcode Photo</button>
+              <button type="button" class="mini-act-btn" style="background:#dc2626;" onclick="clearGpayQrPhoto()">✕ Remove QR</button>
+            </div>
+            <div id="studioGpayQrStatus" style="font-size:0.72rem;color:#334155;font-weight:700;"></div>
+          </div>
         </div>
         <button type="button" class="btn btn-gold" onclick="saveBrandAndPaymentSettings()">💾 Save Brand, Notify Number &amp; Payment</button>
       </div>
@@ -2080,6 +2119,19 @@
 
 <script>
 const STORAGE_KEY = "SSK_SUIT_UP_CLEAN_V47";
+
+const SSK_DEVICE_LANG_KEY = "SSK_SUIT_UP_DEVICE_LANG_V1";
+function getDevicePreferredLang() {
+  try {
+    const saved = localStorage.getItem(SSK_DEVICE_LANG_KEY);
+    if (saved) return saved;
+  } catch (_) {}
+  return "en";
+}
+function setDevicePreferredLang(code) {
+  try { localStorage.setItem(SSK_DEVICE_LANG_KEY, code || "en"); } catch (_) {}
+}
+
 const SEC_BACKUP_KEY = "SSK_SUIT_UP_SEC_BACKUP";
 const LEGACY_KEYS = ["SSK_SUIT_UP_CLEAN_V46", "SSK_SUIT_UP_CLEAN_V45", "SSK_SUIT_UP_CLEAN_V44", "SSK_SUIT_UP_CLEAN_V43", "SSK_SUIT_UP_CLEAN_V42"];
 const PHOTO_DB_NAME = "SSK_SuitUp_Photo_DB";
@@ -2157,7 +2209,8 @@ const DEFAULT_STATE = {
     acctHolder: "SSK SUIT UP", bankName: "Indian Bank", acctNumber: "123456789012", ifsc: "IDIB000P001",
     pin: "2026", unlockClicks: 7, billNote: "Exchange within 3 days with tag & bill. No cash refund.",
     scratchMinAmt: 999, scratchPrizeTitle: "₹100 OFF", scratchPrizeCode: "SSK100", scratchDiscountAmt: 100,
-    boxVisibleLimit: 4, boxRotateSec: 2.5
+    boxVisibleLimit: 4, boxRotateSec: 2.5,
+    hideBankDetails: false, gpayQrImageUrl: "", gpayDecodedUpi: ""
   },
   lang: "en", gridCols: 4, mobilePreview: false, ownerUnlocked: false,
   pinFailedAttempts: 0, pinLockUntil: 0, activeRecoveryCode: "",
@@ -2178,7 +2231,7 @@ const DEFAULT_STATE = {
 function stripStoredPhotosFromState(st) {
   const keepImg = (u) => (typeof u === "string" && (u.startsWith("http://") || u.startsWith("https://") || u.startsWith("data:image/"))) ? u : "";
   if (!st || typeof st !== "object") return st;
-  if (st.config) { st.config.logoUrl = keepImg(st.config.logoUrl); st.config.brandNameImgUrl = keepImg(st.config.brandNameImgUrl); }
+  if (st.config) { st.config.logoUrl = keepImg(st.config.logoUrl); st.config.brandNameImgUrl = keepImg(st.config.brandNameImgUrl); st.config.gpayQrImageUrl = keepImg(st.config.gpayQrImageUrl); }
   if (st.pageBg) { st.pageBg.photoUrl = keepImg(st.pageBg.photoUrl); if (!st.pageBg.photoUrl && st.pageBg.style === "photo") st.pageBg.style = "solid"; }
   if (st.headerStyle) st.headerStyle.bgPhotoUrl = keepImg(st.headerStyle.bgPhotoUrl);
   if (Array.isArray(st.heroBanners)) st.heroBanners = st.heroBanners.map(b => ({ ...b, img: keepImg(b.img) })).filter(b => b.img);
@@ -2593,6 +2646,7 @@ function loadState() {
           }
           if (!merged.config.pin) merged.config.pin = "2026";
           merged.ownerUnlocked = false;
+          merged.lang = getDevicePreferredLang();
           return stripStoredPhotosFromState(merged);
         }
       }
@@ -2610,7 +2664,7 @@ let __lastSavedStateSnapshot = null;
 
 function createCleanStateSnapshot(st) {
   return {
-    config: structuredClone(st.config || {}), lang: st.lang || "en", gridCols: Number(st.gridCols || 4), mobilePreview: Boolean(st.mobilePreview),
+    config: structuredClone(st.config || {}), gridCols: Number(st.gridCols || 4), mobilePreview: Boolean(st.mobilePreview),
     activeCategory: st.activeCategory || "All", splitActiveCategory: st.splitActiveCategory || "Shirts", orderStatusFilter: st.orderStatusFilter || "ALL",
     sortMode: st.sortMode || "default", inStockOnly: Boolean(st.inStockOnly), maxPriceFilter: Number(st.maxPriceFilter || 10000),
     occasionFilter: st.occasionFilter || "", appliedCouponCode: st.appliedCouponCode || "", customerPincode: st.customerPincode || "601205",
@@ -2714,14 +2768,21 @@ function getAllCategories() {
 
 function getDisplayShopName() { return (state.lang === "ta" && state.config.tamilShopName) ? state.config.tamilShopName : (state.config.shopName || "SSK SUIT UP"); }
 function getDisplayAddress() { return (state.lang === "ta" && state.config.tamilAddress) ? state.config.tamilAddress : (state.config.address || "Pulicat, Tiruvallur District"); }
-function getOwnerNotificationPhone() { return String(state.config.ownerNotifyPhone || state.config.phone || "+91 98765 43210").trim(); }
+function getOwnerNotificationPhone() { return String(state.config.ownerNotifyPhone || state.config.phone || "+91 9092485802").trim(); }
+
+function normalizeWhatsAppDigits(rawPhone) {
+  let digits = String(rawPhone || "").replace(/\D/g, "");
+  if (digits.length === 10) digits = "91" + digits;
+  return digits;
+}
+
 
 function recordOwnerNotificationAlert(kind, title, details, openWhatsappNow = false) {
   const alertItem = { id: createUniqueKey("alrt"), kind, title, details, time: new Date().toLocaleString() };
   state.ownerAlerts = [alertItem, ...(state.ownerAlerts || [])].slice(0, 30);
   saveState(); renderOwnerAlertBanners(); showToast(`🔔 Owner Alert: ${title}`);
   if (openWhatsappNow) {
-    const ownerDigits = getOwnerNotificationPhone().replace(/\D/g, "");
+    const ownerDigits = normalizeWhatsAppDigits(getOwnerNotificationPhone());
     const msg = `🔔 *${state.config.shopName} Owner Alert*\n*${title}*\n${details}\nTime: ${alertItem.time}`;
     const waUrl = `https://wa.me/${ownerDigits}?text=${encodeURIComponent(msg)}`;
     const win = window.open(waUrl, "_blank", "noopener");
@@ -3031,7 +3092,7 @@ function setMobilePreview(enable) { state.mobilePreview = Boolean(enable); saveS
 function applyGridCols(cols) { state.gridCols = Number(cols) || 4; saveState(); applyAllVisualSettings(); renderDynamicBlocks(); }
 function updateBoxVisibleLimit(val) { state.config.boxVisibleLimit = Math.max(1, Math.min(24, Number(val || 4))); saveState(); renderDynamicBlocks(); showToast(`Default ${state.config.boxVisibleLimit} items per box`); }
 function updateBoxRotateSec(val) { state.config.boxRotateSec = Math.max(1, Math.min(20, Number(val || 2.5))); saveState(); renderDynamicBlocks(); }
-function setAppLanguage(code) { state.lang = code || "en"; saveState(); applyAllVisualSettings(); applyCustomerLanguage(); renderCategoryStrip(); renderDynamicBlocks(); }
+function setAppLanguage(code) { const clean = code || "en"; state.lang = clean; setDevicePreferredLang(clean); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(buildCompactLocalStateCopy())); } catch (_) {} applyAllVisualSettings(); applyCustomerLanguage(); renderCategoryStrip(); renderDynamicBlocks(); }
 
 function switchMainTab(tabName) {
   document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
@@ -3583,7 +3644,7 @@ function placeOrder(openWhatsapp, alertOwner) {
 function openBillModalWithText(text, phone = "") { state.lastBillText = text; state.lastBillPhone = phone; document.getElementById("billContentBox").innerHTML = escapeHtml(text).replace(/\n/g, "<br/>"); document.getElementById("billModal").classList.add("open"); }
 function closeBillModal() { document.getElementById("billModal").classList.remove("open"); }
 function copyBillText() { navigator.clipboard?.writeText(state.lastBillText || "").catch(() => {}); showToast("Bill copied!"); }
-function shareCurrentBillWhatsapp() { const digits = (state.lastBillPhone || getOwnerNotificationPhone()).replace(/\D/g, ""); window.open(`https://wa.me/${digits}?text=${encodeURIComponent(state.lastBillText || "")}`, "_blank", "noopener"); }
+function shareCurrentBillWhatsapp() { const digits = normalizeWhatsAppDigits(getOwnerNotificationPhone() || state.lastBillPhone); window.open(`https://wa.me/${digits}?text=${encodeURIComponent(state.lastBillText || "")}`, "_blank", "noopener"); }
 
 function filterOrders(st) { state.orderStatusFilter = st; renderOrdersList(); }
 function renderOrdersList() {
@@ -3878,7 +3939,7 @@ function syncPosProductDefaults() { const pid = document.getElementById("posProd
 function addPosLineItem() { const pid = document.getElementById("posProductSelect")?.value; const p = (state.products || []).find(x => x.id === pid); const title = String(document.getElementById("posCustomNameInput")?.value || "").trim() || p?.title || "Counter Item"; const size = String(document.getElementById("posSizeInput")?.value || "L").trim(); const rate = Math.max(0, Number(document.getElementById("posRateInput")?.value || 0)); const qty = Math.max(1, Number(document.getElementById("posQtyInput")?.value || 1)); state.posDraft = state.posDraft || []; state.posDraft.push({ id: pid || createUniqueKey("pos"), title, size, rate, qty }); saveState(); renderPosDraftBox(); }
 function clearPosDraft() { state.posDraft = []; saveState(); renderPosDraftBox(); }
 function renderPosDraftBox() { const box = document.getElementById("posDraftItemsBox"); if (!box) return; const draft = state.posDraft || []; if (!draft.length) { box.innerHTML = "No items added yet."; return; } const disc = Math.max(0, Number(document.getElementById("posDiscountInput")?.value || 0)); const sub = draft.reduce((s, x) => s + x.rate * x.qty, 0); box.innerHTML = draft.map((x, i) => `<div class="pos-item-row"><span><strong>${escapeHtml(x.title)}</strong> [${escapeHtml(x.size)}] × ${x.qty}</span><span>₹${x.rate * x.qty} <button type="button" onclick="state.posDraft.splice(${i},1);renderPosDraftBox();">✕</button></span></div>`).join("") + `<div style="margin-top:8px;font-weight:900;">Subtotal: ₹${sub} • Disc: -₹${disc} • Net: ₹${Math.max(0, sub - disc)}</div>`; }
-function generatePosBill(sendWhatsapp) { const draft = state.posDraft || []; if (!draft.length) { showToast("Add POS items first"); return; } const custName = String(document.getElementById("posCustName")?.value || "").trim() || "Walk-in Customer"; const custPhone = String(document.getElementById("posCustPhone")?.value || "").trim(); const disc = Math.max(0, Number(document.getElementById("posDiscountInput")?.value || 0)); const payMode = String(document.getElementById("posPayMode")?.value || "Cash"); const sub = draft.reduce((s, x) => s + x.rate * x.qty, 0); const total = Math.max(0, sub - disc); const billId = "POS" + String(Date.now()).slice(-6); const billText = `${state.config.shopName} (COUNTER BILL)\nBill: ${billId}\nCustomer: ${custName} (${custPhone})\nItems:\n${draft.map(x => `- ${x.title} [${x.size}] x${x.qty} = ₹${x.rate * x.qty}`).join("\n")}\nTotal: ₹${total}\nPay: ${payMode}`; state.orders = [{ id: billId, date: new Date().toLocaleString(), customerName: custName, phone: custPhone, items: draft.map(x => ({ title: x.title, size: x.size, qty: x.qty, price: x.rate })), subtotal: sub, discount: disc, total, payMethod: payMode, status: "Delivered" }, ...(state.orders || [])]; state.posDraft = []; saveState(); closeCounterPosModal(); openBillModalWithText(billText, custPhone); if (sendWhatsapp && custPhone) window.open(`https://wa.me/${custPhone.replace(/\D/g, "")}?text=${encodeURIComponent(billText)}`, "_blank", "noopener"); }
+function generatePosBill(sendWhatsapp) { const draft = state.posDraft || []; if (!draft.length) { showToast("Add POS items first"); return; } const custName = String(document.getElementById("posCustName")?.value || "").trim() || "Walk-in Customer"; const custPhone = String(document.getElementById("posCustPhone")?.value || "").trim(); const disc = Math.max(0, Number(document.getElementById("posDiscountInput")?.value || 0)); const payMode = String(document.getElementById("posPayMode")?.value || "Cash"); const sub = draft.reduce((s, x) => s + x.rate * x.qty, 0); const total = Math.max(0, sub - disc); const billId = "POS" + String(Date.now()).slice(-6); const billText = `${state.config.shopName} (COUNTER BILL)\nBill: ${billId}\nCustomer: ${custName} (${custPhone})\nItems:\n${draft.map(x => `- ${x.title} [${x.size}] x${x.qty} = ₹${x.rate * x.qty}`).join("\n")}\nTotal: ₹${total}\nPay: ${payMode}`; state.orders = [{ id: billId, date: new Date().toLocaleString(), customerName: custName, phone: custPhone, items: draft.map(x => ({ title: x.title, size: x.size, qty: x.qty, price: x.rate })), subtotal: sub, discount: disc, total, payMethod: payMode, status: "Delivered" }, ...(state.orders || [])]; state.posDraft = []; saveState(); closeCounterPosModal(); openBillModalWithText(billText, custPhone); if (sendWhatsapp) { const waTarget = normalizeWhatsAppDigits(getOwnerNotificationPhone() || custPhone); if (waTarget) window.open(`https://wa.me/${waTarget}?text=${encodeURIComponent(billText)}`, "_blank", "noopener"); } }
 
 function openOwnerModal() { populateOwnerStudioFields(); document.getElementById("ownerModal").classList.add("open"); }
 function closeOwnerModal() { document.getElementById("ownerModal").classList.remove("open"); }
@@ -3891,9 +3952,29 @@ function populateOwnerStudioFields() {
   document.getElementById("ownerKpiGrid").innerHTML = `<div class="kpi-box"><div class="k-lbl">Products</div><div class="k-val">${(state.products || []).length}</div></div><div class="kpi-box"><div class="k-lbl">Orders</div><div class="k-val">${(state.orders || []).length}</div></div><div class="kpi-box"><div class="k-lbl">Revenue</div><div class="k-val">₹${rev}</div></div><div class="kpi-box"><div class="k-lbl">Customers</div><div class="k-val">${(state.customers || []).length}</div></div>`;
   renderCustomCatsManagerList(); renderCustomerContacts(); renderOwnerAlertBanners(); updatePinSecurityBanner();
 }
-function saveScratchConfig() { state.config.scratchMinAmt = Number(document.getElementById("cfgScratchMinAmt").value || 999); state.config.scratchPrizeTitle = String(document.getElementById("cfgScratchPrizeTitle").value || "₹100 OFF").trim(); state.config.scratchPrizeCode = String(document.getElementById("cfgScratchPrizeCode").value || "SSK100").trim().toUpperCase(); state.config.scratchDiscountAmt = Number(document.getElementById("cfgScratchDiscountAmt").value || 100); saveState(); showToast("Scratch offer saved!"); }
-function saveBrandAndPaymentSettings() { const getVal = (id) => String(document.getElementById(id)?.value || "").trim(); Object.assign(state.config, { shopName: getVal("cfgShopName") || "SSK SUIT UP", tamilShopName: getVal("cfgTamilShopName"), ownerNotifyPhone: getVal("cfgOwnerNotifyPhone"), appInstallUrl: getVal("cfgAppInstallUrl"), apkDownloadUrl: getVal("cfgApkDownloadUrl"), phone: getVal("cfgPhone"), address: getVal("cfgAddress"), tamilAddress: getVal("cfgTamilAddress"), gpayPhone: getVal("cfgGpayPhone"), upiId: getVal("cfgUpiId"), acctHolder: getVal("cfgAcctHolder"), bankName: getVal("cfgBankName"), acctNumber: getVal("cfgAcctNumber"), ifsc: getVal("cfgIfsc"), billNote: getVal("cfgBillNote") }); saveState(); applyAllVisualSettings(); showToast("Brand & Payment settings saved!"); }
-function savePinSecuritySettings() { const newPin = String(document.getElementById("cfgPin")?.value || "").trim(); const clicks = Math.max(1, Math.min(20, Number(document.getElementById("cfgUnlockClicks")?.value || 7))); const rPhone = String(document.getElementById("cfgRecoveryPhone")?.value || "").trim(); const rEmail = String(document.getElementById("cfgRecoveryEmail")?.value || "").trim(); if (newPin) state.config.pin = newPin; state.config.unlockClicks = clicks; state.config.recoveryPhone = rPhone; state.config.recoveryEmail = rEmail; writeSecurityBackup(state.config); saveState(); if (typeof pushStateToSupabaseCloud === "function") pushStateToSupabaseCloud().then(ok => showToast(ok ? "PIN & recovery synced to Supabase (Mobile & Desktop)!" : "PIN saved locally — will sync when online.")); else showToast("PIN & recovery settings saved!"); updatePinSecurityBanner(); }
+
+function triggerSaveSuccessAndClose(btnEl, modalId, labelText = "✅ Saved!") {
+  if (btnEl) {
+    if (!btnEl.dataset.origText) btnEl.dataset.origText = btnEl.textContent;
+    btnEl.textContent = labelText;
+    btnEl.style.background = "#16a34a";
+    btnEl.style.color = "#ffffff";
+    btnEl.disabled = true;
+    setTimeout(() => {
+      btnEl.textContent = btnEl.dataset.origText || "Save";
+      btnEl.style.background = "";
+      btnEl.style.color = "";
+      btnEl.disabled = false;
+      if (modalId) document.getElementById(modalId)?.classList.remove("open");
+    }, 650);
+  } else if (modalId) {
+    setTimeout(() => document.getElementById(modalId)?.classList.remove("open"), 450);
+  }
+}
+
+function saveScratchConfig() { state.config.scratchMinAmt = Number(document.getElementById("cfgScratchMinAmt").value || 999); state.config.scratchPrizeTitle = String(document.getElementById("cfgScratchPrizeTitle").value || "₹100 OFF").trim(); state.config.scratchPrizeCode = String(document.getElementById("cfgScratchPrizeCode").value || "SSK100").trim().toUpperCase(); state.config.scratchDiscountAmt = Number(document.getElementById("cfgScratchDiscountAmt").value || 100); saveState(); showToast("✅ Scratch offer saved!"); const btn = document.querySelector("#stab-ownerInsights .btn-gold"); triggerSaveSuccessAndClose(btn, null, "✅ Saved!"); }
+function saveBrandAndPaymentSettings() { const getVal = (id) => String(document.getElementById(id)?.value || "").trim(); Object.assign(state.config, { shopName: getVal("cfgShopName") || "SSK SUIT UP", tamilShopName: getVal("cfgTamilShopName"), ownerNotifyPhone: getVal("cfgOwnerNotifyPhone"), appInstallUrl: getVal("cfgAppInstallUrl"), apkDownloadUrl: getVal("cfgApkDownloadUrl"), phone: getVal("cfgPhone"), address: getVal("cfgAddress"), tamilAddress: getVal("cfgTamilAddress"), gpayPhone: getVal("cfgGpayPhone"), upiId: getVal("cfgUpiId"), acctHolder: getVal("cfgAcctHolder"), bankName: getVal("cfgBankName"), acctNumber: getVal("cfgAcctNumber"), ifsc: getVal("cfgIfsc"), billNote: getVal("cfgBillNote") }); saveState(); applyAllVisualSettings(); showToast("✅ Brand, Bank & Notify saved!"); const btn = document.querySelector("#stab-brandPay .btn-gold"); triggerSaveSuccessAndClose(btn, "ownerModal", "✅ Saved & Closing..."); }
+function savePinSecuritySettings() { const newPin = String(document.getElementById("cfgPin")?.value || "").trim(); const clicks = Math.max(1, Math.min(20, Number(document.getElementById("cfgUnlockClicks")?.value || 7))); const rPhone = String(document.getElementById("cfgRecoveryPhone")?.value || "").trim(); const rEmail = String(document.getElementById("cfgRecoveryEmail")?.value || "").trim(); if (newPin) state.config.pin = newPin; state.config.unlockClicks = clicks; state.config.recoveryPhone = rPhone; state.config.recoveryEmail = rEmail; writeSecurityBackup(state.config); saveState(); if (typeof pushStateToSupabaseCloud === "function") pushStateToSupabaseCloud().then(ok => showToast(ok ? "PIN & recovery synced to Supabase (Mobile & Desktop)!" : "PIN saved locally — will sync when online.")); else showToast("PIN & recovery settings saved!"); updatePinSecurityBanner(); const btn = document.querySelector("#stab-pinSecurityTab .btn-gold"); triggerSaveSuccessAndClose(btn, "ownerModal", "✅ PIN Saved!"); }
 function updatePinSecurityBanner() { const b = document.getElementById("savedPinSecurityBanner"); if (!b) return; b.textContent = `Active PIN: ${state.config.pin || "2026"} • Taps: ${state.config.unlockClicks || 7} • Recovery: ${state.config.recoveryPhone || "-"} / ${state.config.recoveryEmail || "-"}`; }
 function addCustomCategory() { const name = String(document.getElementById("newCatNameInput")?.value || "").trim(); if (!name) return; state.customCategories = [...new Set([...(state.customCategories || []), name])]; document.getElementById("newCatNameInput").value = ""; saveState(); renderCategoryStrip(); renderCustomCatsManagerList(); }
 function renderCustomCatsManagerList() { const box = document.getElementById("customCatsManagerList"); if (!box) return; box.innerHTML = getAllCategories().map(c => `<span class="cat-chip" style="margin:2px;">${escapeHtml(c)}</span>`).join(""); }
@@ -4070,6 +4151,7 @@ function mergeCloudStateIntoLocal(cloudData) {
   }
   writeSecurityBackup(merged.config);
   merged.cart = localCart;
+  merged.lang = getDevicePreferredLang();
   state = stripStoredPhotosFromState(merged);
   __lastSavedStateSnapshot = createCleanStateSnapshot(state);
   if (!merged.searchTheme || typeof merged.searchTheme !== "object") {
@@ -5194,6 +5276,191 @@ try { inp.dataset.lastName = inp.name || ""; } catch (_) {}
       }
     });
   };
+})();
+</script>
+
+
+<script>
+(function initSskPaymentSecurityAndGpayQr() {
+  function isSafePaymentUrl(url) {
+    if (!url || typeof url !== "string") return false;
+    const trimmed = url.trim();
+    return /^upi:\/\/pay\?/i.test(trimmed) || /^https:\/\//i.test(trimmed) || /^data:image\//i.test(trimmed);
+  }
+
+  function decodeQrFromDataUrl(dataUrl) {
+    return new Promise((resolve) => {
+      if (typeof jsQR !== "function" || !dataUrl) { resolve(""); return; }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const cvs = document.createElement("canvas");
+          cvs.width = img.naturalWidth || img.width || 300;
+          cvs.height = img.naturalHeight || img.height || 300;
+          const ctx = cvs.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+          const data = ctx.getImageData(0, 0, cvs.width, cvs.height);
+          const res = jsQR(data.data, cvs.width, cvs.height);
+          resolve(res && res.data ? String(res.data).trim() : "");
+        } catch (_) { resolve(""); }
+      };
+      img.onerror = () => resolve("");
+      img.src = dataUrl;
+    });
+  }
+
+  function extractUpiIdFromQrPayload(payload) {
+    if (!payload) return "";
+    try {
+      if (/^upi:\/\/pay/i.test(payload)) {
+        const q = payload.split("?")[1] || "";
+        const params = new URLSearchParams(q);
+        return (params.get("pa") || "").trim();
+      }
+    } catch (_) {}
+    const m = payload.match(/[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+/);
+    return m ? m[0] : "";
+  }
+
+  window.handleGpayQrPhotoUpload = async function (e) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const dataUrl = await compressImageFileToDataUrl(f, 1200, 0.92);
+      let finalUrl = dataUrl;
+      try {
+        if (typeof uploadPhotoStrictToBucket === "function") {
+          finalUrl = await uploadPhotoStrictToBucket(dataUrl, "gpay_qr", getBannerBucketName());
+        }
+      } catch (_) {
+        finalUrl = dataUrl;
+      }
+      const decoded = await decodeQrFromDataUrl(dataUrl);
+      const upiFromQr = extractUpiIdFromQrPayload(decoded);
+      state.config.gpayQrImageUrl = finalUrl;
+      state.config.gpayDecodedUpi = decoded;
+      if (upiFromQr) state.config.upiId = upiFromQr;
+      saveState();
+      renderWalletView();
+      renderCheckoutPaymentBox();
+      updateStudioGpayQrStatus();
+      showToast(upiFromQr ? `GPay QR scanned & saved (${upiFromQr})!` : "GPay QR photo saved!");
+    } catch (err) {
+      showToast(err?.message || "GPay QR upload failed");
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  window.clearGpayQrPhoto = function () {
+    state.config.gpayQrImageUrl = "";
+    state.config.gpayDecodedUpi = "";
+    saveState();
+    renderWalletView();
+    renderCheckoutPaymentBox();
+    updateStudioGpayQrStatus();
+    showToast("GPay QR removed");
+  };
+
+  window.toggleHideBankDetails = function () {
+    if (!state.ownerUnlocked) { openSecretAuthModal(); return; }
+    state.config.hideBankDetails = !Boolean(state.config.hideBankDetails);
+    saveState();
+    renderWalletView();
+    renderCheckoutPaymentBox();
+    const chk = document.getElementById("cfgHideBankDetails");
+    if (chk) chk.checked = Boolean(state.config.hideBankDetails);
+    showToast(state.config.hideBankDetails ? "Bank details hidden (GPay/QR only)" : "Bank details visible");
+  };
+
+  function updateStudioGpayQrStatus() {
+    const el = document.getElementById("studioGpayQrStatus");
+    if (!el) return;
+    const hasQr = Boolean(state.config?.gpayQrImageUrl);
+    const upi = state.config?.upiId || "Not set";
+    el.textContent = hasQr
+      ? `✅ GPay QR Active • UPI: ${upi} • Bank Hidden: ${state.config.hideBankDetails ? "YES" : "NO"}`
+      : `⚠️ No GPay QR uploaded yet • UPI: ${upi} • Bank Hidden: ${state.config.hideBankDetails ? "YES" : "NO"}`;
+  }
+
+  // Override renderWalletView to enforce Hide Bank option & display uploaded GPay QR
+  const origRenderWallet = window.renderWalletView;
+  window.renderWalletView = function () {
+    if (typeof origRenderWallet === "function") origRenderWallet();
+    const hideBank = Boolean(state.config?.hideBankDetails) && !state.ownerUnlocked;
+    const bankCard = document.getElementById("walletBankCard");
+    if (bankCard) bankCard.style.display = hideBank ? "none" : "block";
+    const toggleBtn = document.getElementById("toggleBankHideBtn");
+    if (toggleBtn) toggleBtn.textContent = state.config?.hideBankDetails ? "👁️ Show Bank to Customers" : "🙈 Hide Bank from Customers";
+
+    const qrBox = document.getElementById("walletQrPreview");
+    const payBtnWrap = document.getElementById("walletGpayPayBtnWrap");
+    const upiId = String(state.config?.upiId || "ssksuitup@upi").trim();
+    const shopName = String(state.config?.shopName || "SSK SUIT UP").trim();
+    const decoded = String(state.config?.gpayDecodedUpi || "").trim();
+    const upiLink = /^upi:\/\/pay/i.test(decoded)
+      ? decoded
+      : `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(shopName)}&cu=INR`;
+
+    if (qrBox) {
+      if (state.config?.gpayQrImageUrl) {
+        qrBox.innerHTML = `<img src="${escapeHtml(state.config.gpayQrImageUrl)}" alt="GPay QR Code" /><div style="font-size:0.72rem;font-weight:800;margin-top:6px;color:#0f172a;">Scan with GPay / PhonePe / Paytm</div>`;
+      } else {
+        qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiLink)}" alt="UPI QR" /><div style="font-size:0.7rem;color:var(--muted);margin-top:6px;">Auto-generated UPI QR (${escapeHtml(upiId)})</div>`;
+      }
+    }
+    if (payBtnWrap && isSafePaymentUrl(upiLink)) {
+      payBtnWrap.innerHTML = `<a href="${escapeHtml(upiLink)}" class="btn btn-gold" style="text-decoration:none;">💳 Pay via GPay / UPI App</a>`;
+    }
+    updateStudioGpayQrStatus();
+  };
+
+  // Override renderCheckoutPaymentBox so customers only see allowed methods & GPay QR
+  const origCheckoutPayBox = window.renderCheckoutPaymentBox;
+  window.renderCheckoutPaymentBox = function () {
+    const box = document.getElementById("checkoutPaymentBox");
+    if (!box) return;
+    const sel = document.getElementById("payMethodSelect");
+    const hideBank = Boolean(state.config?.hideBankDetails) && !state.ownerUnlocked;
+    if (sel) {
+      Array.from(sel.options).forEach(opt => {
+        if (opt.value === "Bank Account Transfer") {
+          opt.disabled = hideBank;
+          opt.hidden = hideBank;
+        }
+      });
+      if (hideBank && sel.value === "Bank Account Transfer") sel.value = "GPay / Phone Number";
+    }
+    const m = sel?.value || "GPay / Phone Number";
+    const qrImgHtml = state.config?.gpayQrImageUrl
+      ? `<div style="margin-top:8px;text-align:center;"><img src="${escapeHtml(state.config.gpayQrImageUrl)}" alt="GPay QR" style="max-width:150px;border-radius:8px;border:1px solid #cbd5e1;" /></div>`
+      : "";
+    const bankLine = hideBank
+      ? `<div style="color:#065f46;font-weight:700;margin-top:4px;">🔒 Bank details hidden by store owner — GPay / QR enabled.</div>`
+      : `<div style="margin-top:4px;">Bank: ${escapeHtml(state.config.bankName || "")} • A/C: ${escapeHtml(state.config.acctNumber || "")} • IFSC: ${escapeHtml(state.config.ifsc || "")}</div>`;
+    box.innerHTML = `<strong>${escapeHtml(m)}</strong><br/>GPay: ${escapeHtml(state.config.gpayPhone || "")} • UPI: ${escapeHtml(state.config.upiId || "")}${bankLine}${qrImgHtml}<div class="security-shield-note">🛡️ Safety Note: Payment details are read-only for customers. Always enter your UTR / Ref ID after GPay payment.</div>`;
+  };
+
+  // Sync checkbox in Owner Studio
+  const origPopulateStudio = window.populateOwnerStudioFields;
+  if (typeof origPopulateStudio === "function") {
+    window.populateOwnerStudioFields = function () {
+      origPopulateStudio();
+      const chk = document.getElementById("cfgHideBankDetails");
+      if (chk) chk.checked = Boolean(state.config?.hideBankDetails);
+      updateStudioGpayQrStatus();
+    };
+  }
+  const origSaveBrandPay = window.saveBrandAndPaymentSettings;
+  if (typeof origSaveBrandPay === "function") {
+    window.saveBrandAndPaymentSettings = function () {
+      const chk = document.getElementById("cfgHideBankDetails");
+      if (chk) state.config.hideBankDetails = Boolean(chk.checked);
+      origSaveBrandPay();
+      renderWalletView();
+      renderCheckoutPaymentBox();
+    };
+  }
 })();
 </script>
 
