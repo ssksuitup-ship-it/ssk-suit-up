@@ -1,0 +1,46 @@
+name: Build Android APK (TWA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
+
+      - name: Init TWA project
+        run: |
+          mkdir -p twa-app && cd twa-app
+          bubblewrap init --manifest=https://ssksuitup-ship-it.github.io/ssk-suit-up/manifest.json --yes
+
+      - name: Build APK
+        run: |
+          cd twa-app
+          bubblewrap build
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ssk-suit-up-apk
+          path: twa-app/app-release-signed.apk
