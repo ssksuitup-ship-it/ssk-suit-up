@@ -11,9 +11,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      JAVA_HOME: /opt/jdk
-      ANDROID_HOME: /opt/android-sdk
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,20 +26,21 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install Bubblewrap CLI
         run: npm install -g @bubblewrap/cli
 
-      - name: Init & Configure TWA project
+      - name: Init TWA project
         run: |
-          mkdir -p twa-app
-          cd twa-app
-          yes | bubblewrap init --manifest=https://ssksuitup-ship-it.github.io/ssk-suit-up/manifest.json || true
-          ls -la
+          mkdir -p twa-app && cd twa-app
+          bubblewrap init --manifest=https://ssksuitup-ship-it.github.io/ssk-suit-up/manifest.json --yes
 
       - name: Build APK
         run: |
           cd twa-app
-          yes | bubblewrap build
+          bubblewrap build
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
