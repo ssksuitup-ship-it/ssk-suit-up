@@ -11,7 +11,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -33,11 +33,47 @@ jobs:
       - name: Install Bubblewrap CLI
         run: npm install -g @bubblewrap/cli
 
-      - name: Init & Build APK
+      - name: Create twa-manifest.json & Build APK
         run: |
           mkdir -p twa-app && cd twa-app
-          bubblewrap init --manifest=https://ssksuitup-ship-it.github.io/ssk-suit-up/manifest.json --yes < /dev/null
-          bubblewrap build
+          cat << 'EOF' > twa-manifest.json
+          {
+            "packageId": "com.ssksuitup.app",
+            "host": "ssksuitup-ship-it.github.io",
+            "name": "SSK Suit Up",
+            "launcherName": "SSK Suit Up",
+            "display": "standalone",
+            "themeColor": "#000000",
+            "navigationColor": "#000000",
+            "backgroundColor": "#ffffff",
+            "enableNotifications": true,
+            "startUrl": "/ssk-suit-up/",
+            "iconUrl": "https://ssksuitup-ship-it.github.io/ssk-suit-up/icon-512.png",
+            "maskableIconUrl": "https://ssksuitup-ship-it.github.io/ssk-suit-up/icon-512.png",
+            "shortcuts": [],
+            "generatorApp": "bubblewrap-cli",
+            "webManifestUrl": "https://ssksuitup-ship-it.github.io/ssk-suit-up/manifest.json",
+            "fallbackType": "customtabs",
+            "features": {},
+            "alphaDependencies": {
+              "enabled": false
+            },
+            "enableSiteSettingsShortcut": true,
+            "isChromeOSOnly": false,
+            "isMetaQuest": false,
+            "minSdkVersion": 21,
+            "orientation": "default",
+            "fingerprints": [],
+            "additionalTrustedOrigins": [],
+            "retainedBundles": [],
+            "protocolHandlers": [],
+            "fileHandlers": [],
+            "launchHandlerClientMode": "",
+            "displayOverride": [],
+            "appVersion": "1.0.0"
+          }
+          EOF
+          printf "n\ny\ny\n" | bubblewrap build
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
