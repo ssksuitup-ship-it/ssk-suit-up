@@ -9617,6 +9617,43 @@ ${dWin ? "Note: " + dWin + "\n" : ""}Address: ${o.address || "-"}`;
     });
   }
 
+function isOwnerSessionActive() {
+  try {
+    if (window._SSK_OWNER_AUTH_ === true) return true;
+    const g = window;
+    if (g.ownerAuthenticated === true || g.isOwnerAuthenticated === true || g.ownerLoggedIn === true) return true;
+    const keys = ["ssk_owner_auth", "ssk_owner_session", "owner_auth", "ownerSession"];
+    for (const k of keys) {
+      const v = sessionStorage.getItem(k) || localStorage.getItem(k);
+      if (v === "1" || v === "true" || v === "active") return true;
+    }
+    const authEl = document.querySelector("[data-owner-authenticated='true'], .owner-authenticated");
+    if (authEl) return true;
+    const dash = document.getElementById("ownerDashboard") || document.getElementById("adminPanel");
+    if (dash && getComputedStyle(dash).display !== "none" && !dash.classList.contains("hidden")) {
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+async function ownerEnrollFingerprint(enrollFn) {
+  if (!isOwnerSessionActive()) {
+    alert("Owner login required to register fingerprint.");
+    return false;
+  }
+  if (typeof enrollFn === "function") {
+    return await enrollFn();
+  }
+  return false;
+}
+
+async function verifyOwnerFingerprintOnly(verifyFn) {
+  if (typeof verifyFn === "function") {
+    return await verifyFn();
+  }
+  return false;
+}
   function refreshOwnerFingerprintUi() {
     const rec = readStoredFpRecord();
     const enrolled = Boolean(rec && rec.rawId);
